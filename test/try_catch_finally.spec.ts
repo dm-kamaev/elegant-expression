@@ -199,6 +199,21 @@ describe('[try/catch/finally]', () => {
     expect(typed).toBe('ok');
   });
 
+  it('try/catch/finally: catch may return void and finally may return undefined', async () => {
+    const result = await exp
+      .try(async () => {
+        if (Date.now() > 1) {
+          throw new Error('STOP');
+        }
+        return 1;
+      })
+      .catch((): void => {})
+      .finally((): number | undefined => undefined);
+    const typed: number | void = result;
+    const exact: typeof result = typed;
+    expect(exact).toBeUndefined();
+  });
+
   it('try/finally: then without onFulfilled keeps the result', async () => {
     const onRejected = jest.fn();
     const promise = exp.try(async () => 1).finally(() => {});
