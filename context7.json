@@ -1,6 +1,9 @@
 {
   "$schema": "https://context7.com/schema/context7.json",
   "projectTitle": "elegant-expression",
-  "description": "Try/catch/finally as an expression for JavaScript and TypeScript — fluent, awaitable, typed Error in catch",
-  "excludeFolders": ["coverage", "dist"]
+  "description": "Try/catch/finally as an expression for JavaScript and TypeScript — fluent, awaitable thenables with typed Error in catch and a memoized native Promise via .result()",
+  "excludeFolders": ["coverage", "dist"],
+  "rules": [
+    "Use .result() when a native Promise is required; otherwise await the expression directly. The expression is memoized and runs once per chain."
+  ]
 }

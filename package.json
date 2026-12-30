@@ -1,6 +1,6 @@
 {
   "name": "elegant-expression",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "description": "Try/catch/finally as an expression for JavaScript and TypeScript — fluent, awaitable, typed Error in catch",
   "main": "dist/src/index.js",
   "types": "dist/src/index.d.ts",
