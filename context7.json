@@ -1,0 +1,6 @@
+{
+  "$schema": "https://context7.com/schema/context7.json",
+  "projectTitle": "elegant-expression",
+  "description": "Try/catch/finally as an expression for JavaScript and TypeScript — fluent, awaitable, typed Error in catch",
+  "excludeFolders": ["coverage", "dist"]
+}

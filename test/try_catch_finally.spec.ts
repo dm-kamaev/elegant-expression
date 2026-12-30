@@ -46,9 +46,7 @@ describe('[try/catch/finally]', () => {
       .try(async () => {
         return 1;
       })
-      .finally(async () => {
-        1 + 1;
-      });
+      .finally(async () => {});
 
     expect(result.toFixed()).toBe('1');
   });
@@ -61,9 +59,7 @@ describe('[try/catch/finally]', () => {
       .catch(async (err) => {
         return err.name;
       })
-      .finally(async () => {
-        1 + 1;
-      });
+      .finally(async () => {});
 
     expect(result).toBe(1);
   });
@@ -79,9 +75,7 @@ describe('[try/catch/finally]', () => {
       .catch((err) => {
         return err.name;
       })
-      .finally(() => {
-        1 + 1;
-      });
+      .finally(() => {});
 
     expect(result).toBe('Error');
   });
@@ -115,13 +109,71 @@ describe('[try/catch/finally]', () => {
         .catch((err) => {
           throw new Error(`Rethrow ${err.name}`);
         })
+        .finally(() => {});
+      console.log(result);
+    } catch (error) {
+      expect((error as unknown as Error).message).toBe('Rethrow Error');
+    }
+  });
+
+  it('try/catch/finally: finally return does not swallow error', async () => {
+    expect.assertions(1);
+    try {
+      const result = await exp
+        .try(async () => {
+          if (Date.now() > 1) {
+            throw new Error('STOP');
+          }
+          return 1;
+        })
+        .catch((err) => {
+          throw new Error(`Rethrow ${err.name}`);
+        })
+        // eslint-disable-next-line promise/no-return-in-finally
         .finally(() => {
-          1 + 1;
+          return 42;
         });
       console.log(result);
     } catch (error) {
       expect((error as unknown as Error).message).toBe('Rethrow Error');
     }
+  });
+
+  it('try/finally: finally return does not swallow error', async () => {
+    expect.assertions(1);
+    try {
+      const result = await exp
+        .try(async () => {
+          if (Date.now() > 1) {
+            throw new Error('STOP');
+          }
+          return 1;
+        })
+        // eslint-disable-next-line promise/no-return-in-finally
+        .finally(() => {
+          return 42;
+        });
+      console.log(result);
+    } catch (error) {
+      expect((error as unknown as Error).message).toBe('STOP');
+    }
+  });
+
+  it('try/catch: wrap incorrect error', async () => {
+    expect.assertions(2);
+    const result = await exp
+      .try(async () => {
+        if (Date.now() > 1) {
+          // eslint-disable-next-line no-throw-literal
+          throw 'Stop';
+        }
+        return 1;
+      })
+      .catch((err) => {
+        expect(err).toBeInstanceOf(Error);
+        return err;
+      });
+    expect((result as Error).message).toBe('Stop');
   });
 
   it('try/catch/finally: wrap incorrect error', async () => {
@@ -137,9 +189,7 @@ describe('[try/catch/finally]', () => {
       .catch((err) => {
         return err;
       })
-      .finally(() => {
-        1 + 1;
-      });
+      .finally(() => {});
     expect((result as Error).message).toBe('Stop');
   });
 });

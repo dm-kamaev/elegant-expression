@@ -32,6 +32,6 @@ clean_before_build:
 
 
 build: clean_before_build lint
-	npx tsc
+	npx tsc -p tsconfig.build.json
 
 .PHONY: test

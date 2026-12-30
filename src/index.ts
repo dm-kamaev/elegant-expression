@@ -15,64 +15,37 @@ async function execTryCatchFinally<
   fnCatch extends (error: Error) => any,
   fnFinally extends () => any,
 >(try_: fnTry, catch_?: fnCatch, finally_?: fnFinally) {
-  if (try_ && catch_ && finally_) {
-    try {
-      const result = await try_();
-      if (result !== undefined) {
-        return result;
-      }
-    } catch (err) {
-      const error = err instanceof Error ? err : new Error(`${err}`, { cause: err });
-
-      const result = await catch_(error);
-      if (result !== undefined) {
-        return result;
-      }
-    } finally {
-      const result = await finally_();
-      if (result !== undefined) {
-        // eslint-disable-next-line no-unsafe-finally
-        return result;
-      }
-    }
-  } else if (try_ && catch_) {
-    try {
-      const result = await try_();
-      if (result !== undefined) {
-        return result;
-      }
-    } catch (err) {
-      if (!(err instanceof Error)) {
-        throw err;
-      }
-      const result = await catch_(err);
-      if (result !== undefined) {
-        return result;
-      }
-    }
-  } else if (try_ && finally_) {
-    try {
-      const result = await try_();
-      if (result !== undefined) {
-        return result;
-      }
-    } finally {
-      const result = await finally_();
-      if (result !== undefined) {
-        // eslint-disable-next-line no-unsafe-finally
-        return result;
-      }
-    }
-  } else {
-    throw new Error('Invalid parametrs');
+  if (!try_ || (!catch_ && !finally_)) {
+    throw new Error('Invalid parameters');
   }
+  const toError = (err: unknown) => (err instanceof Error ? err : new Error(`${err}`, { cause: err }));
+  let result: any;
+  let error: Error | undefined;
+  try {
+    result = await try_();
+  } catch (err) {
+    error = toError(err);
+    if (catch_) {
+      try {
+        result = await catch_(error);
+        error = undefined;
+      } catch (err2) {
+        error = toError(err2);
+      }
+    }
+  }
+  const final = finally_ ? await finally_() : undefined;
+  if (error) {
+    throw error;
+  }
+  return final !== undefined ? final : result;
 }
 
 function try_<FnTry extends () => any>(_try: FnTry) {
   return {
     catch: function <FnCatch extends (error: Error) => any>(_catch: FnCatch) {
       return {
-        finally: function <FnFinally extends () => Promise<any>>(finally_: FnFinally) {
+        finally: function <FnFinally extends () => any>(finally_: FnFinally) {
           return {
             then: async function (
               onFulfilled: (

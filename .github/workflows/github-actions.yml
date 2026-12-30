@@ -1,13 +1,21 @@
 name: Build
-on: [push]
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
 jobs:
-  deployment:
+  ci:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      matrix:
+        node-version: [20, 22, 24]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v3
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: '20'
-      - run: npm i -D
+          node-version: ${{ matrix.node-version }}
+          cache: npm
+      - run: npm ci
       - run: make ci
-      - run: echo "🍏 This job's status is ${{ job.status }}."
