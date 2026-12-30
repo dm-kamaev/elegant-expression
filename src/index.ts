@@ -6,9 +6,26 @@ type GetResult<ResultFinally, ResultTry, ResultCatch> =
    * Therefore, the whole type returns never.
    * You can imagine this being similar to an empty for-loop which never starts iterating leading to no result.
    * */
-  [ResultFinally] extends [void] ? ([ResultCatch] extends [void] ? ResultTry : ResultTry | ResultCatch) : ResultFinally;
+  | Exclude<ResultFinally, undefined | void>
+  | ([undefined] extends [ResultFinally]
+      ? [ResultCatch] extends [never]
+        ? ResultTry
+        : ResultTry | ResultCatch
+      : never);
 
-// type Temp222 = GetResult<void, string, never>;
+type ThenableResult<Result> = PromiseLike<Result> & {
+  result(): Promise<Result>;
+};
+
+function makeThenable<Result>(run: () => Promise<Result>): ThenableResult<Result> {
+  let promise: Promise<Result> | undefined;
+  const result = () => (promise ??= run());
+  return {
+    then: (onFulfilled?: ((value: Result) => any) | null, onRejected?: ((reason: any) => any) | null) =>
+      result().then(onFulfilled, onRejected),
+    result,
+  } as ThenableResult<Result>;
+}
 
 async function execTryCatchFinally<
   fnTry extends () => any,
@@ -44,108 +61,24 @@ async function execTryCatchFinally<
 function try_<FnTry extends () => any>(_try: FnTry) {
   return {
     catch: function <FnCatch extends (error: Error) => any>(_catch: FnCatch) {
-      return {
+      const catchResult = makeThenable(() => execTryCatchFinally(_try, _catch)) as ThenableResult<
+        GetResult<void, Awaited<ReturnType<FnTry>>, Awaited<ReturnType<FnCatch>>>
+      >;
+      return Object.assign(catchResult, {
         finally: function <FnFinally extends () => any>(finally_: FnFinally) {
-          return {
-            then: async function (
-              onFulfilled: (
-                value: GetResult<
-                  Awaited<ReturnType<FnFinally>>,
-                  Awaited<ReturnType<FnTry>>,
-                  Awaited<ReturnType<FnCatch>>
-                >,
-              ) => void,
-              onRejected?: (reason: any) => void,
-            ): Promise<
-              GetResult<Awaited<ReturnType<FnFinally>>, Awaited<ReturnType<FnTry>>, Awaited<ReturnType<FnCatch>>>
-            > {
-              let promise = execTryCatchFinally(_try, _catch, finally_).then((result) => {
-                if (result !== undefined) {
-                  return onFulfilled(result);
-                }
-                return onFulfilled(
-                  undefined as GetResult<
-                    Awaited<ReturnType<FnFinally>>,
-                    Awaited<ReturnType<FnTry>>,
-                    Awaited<ReturnType<FnCatch>>
-                  >,
-                );
-              });
-
-              if (onRejected) {
-                promise = promise.catch(onRejected);
-              }
-
-              return promise as Promise<
-                GetResult<Awaited<ReturnType<FnFinally>>, Awaited<ReturnType<FnTry>>, Awaited<ReturnType<FnCatch>>>
-              >;
-            },
-          } as unknown as PromiseLike<
+          return makeThenable(() => execTryCatchFinally(_try, _catch, finally_)) as ThenableResult<
             GetResult<Awaited<ReturnType<FnFinally>>, Awaited<ReturnType<FnTry>>, Awaited<ReturnType<FnCatch>>>
           >;
         },
-        then: async function (
-          onFulfilled: (value: GetResult<void, Awaited<ReturnType<FnTry>>, Awaited<ReturnType<FnCatch>>>) => void,
-          onRejected?: (reason: any) => void,
-        ): Promise<GetResult<void, Awaited<ReturnType<FnTry>>, Awaited<ReturnType<FnCatch>>>> {
-          let promise = execTryCatchFinally(_try, _catch).then((result) => {
-            if (result !== undefined) {
-              return onFulfilled(result);
-            }
-            return onFulfilled(undefined as GetResult<void, Awaited<ReturnType<FnTry>>, Awaited<ReturnType<FnCatch>>>);
-          });
-
-          if (onRejected) {
-            promise = promise.catch(onRejected);
-          }
-
-          return promise as Promise<GetResult<void, Awaited<ReturnType<FnTry>>, Awaited<ReturnType<FnCatch>>>>;
-        },
-      } as unknown as PromiseLike<GetResult<void, Awaited<ReturnType<FnTry>>, Awaited<ReturnType<FnCatch>>>> & {
-        finally<FnFinally extends () => any>(
-          finally_: FnFinally,
-        ): Promise<GetResult<Awaited<ReturnType<FnFinally>>, Awaited<ReturnType<FnTry>>, Awaited<ReturnType<FnCatch>>>>;
-      };
+      });
     },
     finally: function <FnFinally extends () => any>(_finally: FnFinally) {
-      return {
-        then: async function (
-          onFulfilled: (value: GetResult<Awaited<ReturnType<FnFinally>>, Awaited<ReturnType<FnTry>>, void>) => void,
-          onRejected?: (reason: any) => void,
-        ): Promise<GetResult<Awaited<ReturnType<FnFinally>>, Awaited<ReturnType<FnTry>>, void>> {
-          let promise = execTryCatchFinally(_try, undefined, _finally).then((result) => {
-            if (result !== undefined) {
-              return onFulfilled(result);
-            }
-            return onFulfilled(
-              undefined as GetResult<Awaited<ReturnType<FnFinally>>, Awaited<ReturnType<FnTry>>, void>,
-            );
-          });
-          if (onRejected) {
-            promise = promise.catch(onRejected);
-          }
-          return promise as Promise<GetResult<Awaited<ReturnType<FnFinally>>, Awaited<ReturnType<FnTry>>, void>>;
-        },
-      } as unknown as PromiseLike<GetResult<Awaited<ReturnType<FnFinally>>, Awaited<ReturnType<FnTry>>, void>>;
+      return makeThenable(() => execTryCatchFinally(_try, undefined, _finally)) as ThenableResult<
+        GetResult<Awaited<ReturnType<FnFinally>>, Awaited<ReturnType<FnTry>>, never>
+      >;
     },
   };
 }
-// const fn = async () => {
-//   return 1;
-// };
-// const fn2 = async () => {
-//   return '1';
-// };
-
-// const fn3 = async () => {
-//   return 'finally';
-// };
-// type Value = ReturnType<typeof fn> extends void ? true : false;
-
-// type Debug = GetResult<void, ReturnType<typeof fn>, string>;
-// type Debug2222 = Promise<
-//   GetResult<Awaited<ReturnType<typeof fn3>>, Awaited<ReturnType<typeof fn>>, Awaited<ReturnType<typeof fn2>>>
-// >;
 
 const expression = {
   try: try_,

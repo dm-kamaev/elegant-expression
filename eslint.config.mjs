@@ -13,6 +13,15 @@ export default [
   promisePlugin.configs['flat/recommended'],
   prettierRecommended,
   {
+    files: ['**/*.js'],
+    languageOptions: {
+      globals: {
+        module: 'readonly',
+        require: 'readonly',
+      },
+    },
+  },
+  {
     files: ['**/*.ts'],
     plugins: {
       'new-with-error': newWithError,

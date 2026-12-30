@@ -3,6 +3,7 @@ node_modules
 *.html
 *.info
 coverage/lcov-report
+coverage/coverage-summary.json
 dist
 
 test/*.js

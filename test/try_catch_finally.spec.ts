@@ -192,4 +192,40 @@ describe('[try/catch/finally]', () => {
       .finally(() => {});
     expect((result as Error).message).toBe('Stop');
   });
+
+  it('try/finally: finally may return undefined', async () => {
+    const result = await exp.try(async () => 'ok').finally((): number | undefined => undefined);
+    const typed: number | string = result;
+    expect(typed).toBe('ok');
+  });
+
+  it('try/finally: then without onFulfilled keeps the result', async () => {
+    const onRejected = jest.fn();
+    const promise = exp.try(async () => 1).finally(() => {});
+    const result = await promise.then(undefined, onRejected);
+    expect(result).toBe(1);
+    expect(onRejected).not.toHaveBeenCalled();
+  });
+
+  it('shared thenable runs the expression once', async () => {
+    let runs = 0;
+    const shared = exp
+      .try(async () => {
+        runs += 1;
+        return 1;
+      })
+      .catch(() => 2);
+    const [first, second] = await Promise.all([shared, shared]);
+    expect(runs).toBe(1);
+    expect([first, second]).toEqual([1, 1]);
+  });
+
+  it('result returns a native Promise', async () => {
+    const promise = exp
+      .try(async () => 1)
+      .catch(() => 2)
+      .result();
+    expect(promise).toBeInstanceOf(Promise);
+    await expect(promise).resolves.toBe(1);
+  });
 });

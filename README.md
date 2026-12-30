@@ -72,4 +72,17 @@ const result = await exp
   );
 ```
 
+Call `.result()` when you need a native `Promise`:
+```ts
+const promise = exp
+  .try(async () => {
+    await fn();
+    return 'ok';
+  })
+  .catch((err) => 'fail')
+  .result();
+
+const result = await promise;
+```
+
 
